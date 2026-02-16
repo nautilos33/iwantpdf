@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>iwantpdf — Herramientas de Imagen</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f4f6f8;
+  margin:0;
+}
+.container{
+  max-width:900px;
+  margin:40px auto;
+  background:white;
+  padding:30px;
+  border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.08);
+}
+.logo-container{text-align:center;margin-bottom:20px;}
+.logo{width:400px;max-width:95%;}
+.nav-btn{
+  padding:10px 20px;border-radius:8px;border:none;
+  background:#2563eb;color:white;font-weight:bold;cursor:pointer;
+}
+.nav-btn:hover{background:#1e40af;}
+
+.drop-zone{
+  border:3px dashed #4f46e5;
+  border-radius:12px;
+  padding:40px;
+  text-align:center;
+  cursor:pointer;
+  margin:25px 0;
+}
+
+.preview{font-size:14px;margin-top:5px;}
+
+.actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+}
+
+.actions button{
+  padding:10px 15px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  background:#e5e7eb;
+}
+.actions button.active{
+  background:#4f46e5;
+  color:white;
+}
+
+.convert-btn{
+  width:100%;
+  margin-top:20px;
+  padding:15px;
+  font-size:18px;
+  border:none;
+  border-radius:10px;
+  background:#4f46e5;
+  color:white;
+  cursor:pointer;
+}
+.convert-btn:disabled{
+  background:#9ca3af;
+  cursor:not-allowed;
+}
+
+.status{margin-top:15px;display:none;font-size:14px;}
+.status.loading{display:block;color:#2563eb;}
+.status.success{display:block;color:#16a34a;}
+
+.success-btn{
+  margin-top:10px;
+  padding:10px 18px;
+  border:none;
+  border-radius:8px;
+  background:#16a34a;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="logo-container">
+  <img src="logo.png" class="logo">
+</div>
+
+<div style="text-align:center;margin-bottom:20px;">
+  <a href="index.html"><button class="nav-btn">Herramientas PDF</button></a>
+</div>
+
+<h2 style="text-align:center;">Herramientas de Imagen</h2>
+<p style="text-align:center;color:#666;">Convierte imágenes a otros formatos fácilmente</p>
+
+<!-- DROP ZONE ÚNICA -->
+<div class="drop-zone" onclick="fileInput.click()">
+  Arrastra imágenes aquí o haz clic
+</div>
+<input type="file" id="fileInput" multiple hidden accept="image/*">
+<div id="previewList"></div>
+
+<!-- ACCIONES -->
+<div class="actions">
+  <button onclick="setAction('pngjpg')" class="active" id="btnPngJpg">PNG → JPG</button>
+  <button onclick="setAction('jpgpng')" id="btnJpgPng">JPG → PNG</button>
+  <button onclick="setAction('jpgwebp')" id="btnJpgWebp">JPG → WEBP</button>
+  <button onclick="setAction('webpjpg')" id="btnWebpJpg">WEBP → JPG</button>
+</div>
+
+<button class="convert-btn" onclick="convert()">Convertir</button>
+
+<div id="status" class="status"></div>
+<button id="successBtn" class="success-btn" onclick="successBtn.style.display='none'">
+✔ OK archivo listo
+</button>
+
+</div>
+
+<script>
+let action="pngjpg";
+let files=[];
+
+const fileInput=document.getElementById("fileInput");
+const previewList=document.getElementById("previewList");
+const status=document.getElementById("status");
+const successBtn=document.getElementById("successBtn");
+
+fileInput.onchange=()=>handleFiles(fileInput.files);
+
+function handleFiles(f){
+  files=Array.from(f);
+  previewList.innerHTML="";
+  files.forEach(x=>{
+    const d=document.createElement("div");
+    d.className="preview";
+    d.textContent=x.name;
+    previewList.appendChild(d);
+  });
+}
+
+function setAction(a){
+  action=a;
+  document.querySelectorAll(".actions button").forEach(b=>b.classList.remove("active"));
+  if(a==="pngjpg")btnPngJpg.classList.add("active");
+  if(a==="jpgpng")btnJpgPng.classList.add("active");
+  if(a==="jpgwebp")btnJpgWebp.classList.add("active");
+  if(a==="webpjpg")btnWebpJpg.classList.add("active");
+}
+
+function showLoading(){
+  status.textContent="Procesando imágenes...";
+  status.className="status loading";
+  successBtn.style.display="none";
+}
+
+function showSuccess(){
+  status.textContent="Proceso completado";
+  status.className="status success";
+  successBtn.style.display="inline-block";
+}
+
+function convert(){
+  if(files.length===0){alert("Sube imágenes primero");return;}
+  showLoading();
+  if(action==="pngjpg") convertImages("image/png","image/jpeg",".jpg");
+  if(action==="jpgpng") convertImages("image/jpeg","image/png",".png");
+  if(action==="jpgwebp") convertImages("image/jpeg","image/webp",".webp");
+  if(action==="webpjpg") convertImages("image/webp","image/jpeg",".jpg");
+  showSuccess();
+}
+
+function convertImages(from,to,ext){
+  files.forEach(file=>{
+    if(!file.type.startsWith("image/"))return;
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.src=e.target.result;
+      img.onload=()=>{
+        const canvas=document.createElement("canvas");
+        canvas.width=img.width;
+        canvas.height=img.height;
+        const ctx=canvas.getContext("2d");
+        ctx.fillStyle="#ffffff";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0);
+        const link=document.createElement("a");
+        link.href=canvas.toDataURL(to,0.95);
+        link.download=file.name.replace(/\.[^/.]+$/,ext);
+        link.click();
+      };
+    };
+    reader.readAsDataURL(file);
+  });
+}
+</script>
+
+</body>
+</html>
